@@ -173,3 +173,47 @@ The exact Pages build compiled and exported all 1,189 pages, then exited 1
 with Next.js `SecurityFatalError` for the retained Next version's known
 vulnerabilities. This is a remaining build blocker. Linux/CI, Python,
 accessibility, and live-site E2E runs are pending for this local-only candidate.
+
+## Security repair continuation (2026-12-11)
+
+The minimatch-only entry above records the initial intermediate result. The
+continuation retains that repair and the exact scoped 11.0.12 override, while
+replacing glob 14.0.3 with 15.0.3. Published-source comparison identifies the
+embedded minimatch versions as 11.0.2 in glob 14.0.3, 11.0.10 in glob 14.0.9,
+and 11.0.12 in glob 15.0.3. Both normal CommonJS and ESM 15.0.3 bundles now
+match the published 11.0.12 matcher and 1.1.0 helper sources. Verification uses
+these bundled entrypoints, not `glob/raw`. The four Jest/test-exclude consumers
+use retained async/sync APIs. Path-scurry moves from 3.0.0 to compatible 4.1.1,
+removing its unused nested cache. Legacy ESLint consumers still resolve callable
+minimatch 3.1.5 with `makeRe`; their lint configuration remains unchanged.
+
+Next.js moves to same-minor 16.4.6, including 16.4.5's November security fixes,
+with aligned Next environment/SWC packages. The earlier post-export failure was
+Next's agent security reminder for the affected 16.4.4 baseline. Its default
+`agentUpgrade: 'security'` remains enabled. The first upgraded build in a fresh
+directory, with no prior retry receipt or private override, exits 0 and exports
+all 1,189 pages; a reminder-suppressing retry is not used as remediation.
+
+The remaining advisory roots are repaired separately: cross-spawn 7.1.2;
+Mermaid's scoped DOMPurify floor 3.5.1; Tailwind/PostCSS/oxide 4.1.15, which
+removes the vulnerable tar installer and its unused dependencies; and jsdom's
+compatible ws 8.23.2. Tailwind's native/compiler dependencies follow the selected
+4.1.15 release. These changes overlap the reviewed fixes in PRs #61, #63, #64,
+and #65 without merging or closing those PRs or copying unrelated lock changes.
+
+Fresh production and full npm audits on Node 20.20.2/npm 10.9.7 both exit 0
+with zero findings. This result follows dependency repairs and removal of the
+tar installer, without new exceptions or extending the historical classifications.
+The prior audit output and old-fail/new-pass evidence remain recorded separately.
+
+Local Node 20 lint, type checking, and coverage pass with 71 tests and one
+snapshot: all previous 70 tests remain, including the six minimatch regressions,
+plus one absolute-ignore regression under literal-brace roots that failed with
+glob 14.0.3 and passes with 15.0.3. Existing cancellation/discovery, sanitizer,
+KaTeX/source-map, Zod, Python, and accessibility assertions remain intact.
+CI retains all existing jobs, its Node 20 build, and Build's fail-closed
+prerequisites. After building, its Node 24 browser phase serves the candidate
+export locally under `/PromptEngineering` and runs the existing 33 accessibility
+and 13 E2E cases against it. The website browser runner is aligned with the
+separate E2E suite's Playwright 1.64.1 for Ubuntu 26.04; the separate E2E
+manifest, lockfile, test assertions, and live-site workflow are unchanged.
