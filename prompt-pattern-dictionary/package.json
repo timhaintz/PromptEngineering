@@ -38,7 +38,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
     "@playwright/test": "^1.48.0",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.1.15",
     "@testing-library/jest-dom": "^6.4.2",
     "@testing-library/react": "^16.0.0",
     "@types/jest": "^30.0.0",
@@ -52,7 +52,7 @@
     "jest": "^30.5.2",
     "jest-axe": "^9.0.0",
     "jest-environment-jsdom": "^30.5.2",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.1.15",
     "typescript": "^5"
   }
 }
