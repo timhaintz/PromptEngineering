@@ -53,7 +53,7 @@ jobs:
           cache: npm
           cache-dependency-path: prompt-pattern-dictionary/package-lock.json
       - run: npm ci
-      - run: npm test -- --watch=false
+      - run: npm test -- --watch=false --runInBand --coverage
 
   python-tests:
     name: Python Offline Tests
@@ -115,3 +115,47 @@ jobs:
           cache-dependency-path: prompt-pattern-dictionary/package-lock.json
       - run: npm ci
       - run: npm run build
+      - name: Setup Node.js for candidate browser tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: website-e2e/package-lock.json
+      - name: Install external E2E dependencies
+        working-directory: website-e2e
+        run: npm ci
+      - name: Install candidate test browser
+        run: npx playwright install chromium --with-deps
+      - name: Test the candidate static export
+        env:
+          BASE_URL: http://127.0.0.1:4300
+          BASE_PATH: /PromptEngineering
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4300/PromptEngineering
+        run: |
+          mkdir -p "$RUNNER_TEMP/promptengineering-candidate"
+          ln -s "$GITHUB_WORKSPACE/prompt-pattern-dictionary/out" "$RUNNER_TEMP/promptengineering-candidate/PromptEngineering"
+          python3 -m http.server 4300 --bind 127.0.0.1 --directory "$RUNNER_TEMP/promptengineering-candidate" > "$RUNNER_TEMP/promptengineering-candidate-server.log" 2>&1 &
+          candidate_server_pid=$!
+          trap 'kill "$candidate_server_pid" 2>/dev/null' EXIT
+          server_ready=false
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4300/PromptEngineering/ > /dev/null; then
+              server_ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$server_ready" = true
+          npm run test:a11y -- --workers=2
+          npm --prefix ../website-e2e test -- --workers=2
+      - name: Upload candidate browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-browser-diagnostics
+          path: |
+            prompt-pattern-dictionary/test-results
+            website-e2e/playwright-report
+            website-e2e/test-results
+            ${{ runner.temp }}/promptengineering-candidate-server.log
+          if-no-files-found: ignore
