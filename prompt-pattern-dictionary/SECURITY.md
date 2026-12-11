@@ -126,3 +126,50 @@ Use the public "Responsible Use Report" issue template with anonymized examples.
 ## Contact
 
 For urgent issues mark the advisory or email subject with [URGENT]. Non‑security feature requests should use standard issue templates.
+
+## Minimatch follow-up (2026-12-11)
+
+Modern consumers now have the scoped override
+`minimatch@>=9.0.0 <11.0.12: 11.0.12`. The wider upper bound also covers
+glob 14.0.3's `^11.0.2` declaration. A targeted npm lockfile update changed
+only the three modern minimatch records and the shared
+`@isaacs/nonrecursive-glob-match` dependency from 1.0.3 to 1.1.0, satisfying
+the new `^1.1.0` requirement. The lower bound remains 9.0.0.
+
+The 11.0.12 floor includes the fixes for `GHSA-cf2h-pxjq-68xw`,
+`GHSA-c859-jr93-m5j4`, `GHSA-hqmv-qgp3-jx75`, `GHSA-3924-r96c-gp9w`,
+`GHSA-2mvf-44v5-7m6v`, and `GHSA-49wm-jrhm-7jr8`. Direct consumer-resolution
+checks confirm 11.0.12 for typescript-estree, test-exclude, and glob's declared
+dependency resolved through jest-config. All six legacy ESLint consumers still
+resolve 3.1.5 with its callable/default-export and `makeRe` APIs. Node 20 in CI
+satisfies the selected packages' engines; local validation used Node 22.22.2
+and npm 10.9.7.
+
+There is a separate runtime limitation: glob 14.0.3's default CommonJS/ESM
+entrypoints bundle matcher/helper code. Updating its declared dependencies does
+not replace that embedded implementation. The new tests explicitly exercise the
+declared minimatch dependency; they do not establish remediation of glob's
+bundled matcher. No repository exploit through the bundle was demonstrated.
+Glob 14.0.3 and the current ESLint configuration are retained in this patch.
+
+Fresh `npm audit --omit=dev` exited 1 with two vulnerability entries: DOMPurify
+(high) and Next.js (moderate). Fresh `npm audit` exited 1 with 17 entries
+(11 moderate, 5 high, 1 critical), including inherited dependency entries.
+Neither audit reports minimatch or the six targeted advisory IDs. Remaining
+advisory-bearing packages are cross-spawn 7.0.6 (critical), DOMPurify 3.4.17
+(high), glob 14.0.3 (moderate), Next.js 16.4.4 (moderate), tar 7.5.21 (high),
+and ws 8.22.0 (high). The full report also flags their Jest, Tailwind, and
+test-exclude dependency chains. These findings require separate assessment;
+the full and production audits are not clean. November's results and narrow
+legacy-minimatch/deepmerge classifications above remain historical and have not
+been extended to these findings. No new findings were dismissed.
+
+`npm ci`, lint, type checking, and Jest with coverage passed (70 tests,
+17 suites, one snapshot). Six bounded cache/escaping regressions failed with
+the previous modern dependencies and pass after the update. Existing glob
+cancellation/discovery, DOMPurify, KaTeX/source-map, Zod, Python security,
+accessibility assertions, and CI fail-closed prerequisites are unchanged.
+The exact Pages build compiled and exported all 1,189 pages, then exited 1
+with Next.js `SecurityFatalError` for the retained Next version's known
+vulnerabilities. This is a remaining build blocker. Linux/CI, Python,
+accessibility, and live-site E2E runs are pending for this local-only candidate.
