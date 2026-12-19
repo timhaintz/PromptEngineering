@@ -43,4 +43,15 @@ describe('glob cancellation and discovery (GHSA-3g3m-2fjr-6pw4)', () => {
     expect(globSync('**/*.test.ts', options)).toEqual(['src/nested/example.test.ts']);
     await expect(glob('**/*.test.ts', options)).resolves.toEqual(['src/nested/example.test.ts']);
   });
+
+  it('honors absolute ignores when cwd and root contain literal braces (GHSA-c6wh-w8c3-cv3g)', async () => {
+    const root = path.join(directory, 'root{a,b}');
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(root, 'keep.txt'), '');
+    fs.writeFileSync(path.join(root, 'skip.log'), '');
+    const options = { cwd: root, root, nodir: true, posix: true, ignore: ['/skip.log'] };
+
+    expect(globSync('**/*', options)).toEqual(['keep.txt']);
+    await expect(glob('**/*', options)).resolves.toEqual(['keep.txt']);
+  });
 });
