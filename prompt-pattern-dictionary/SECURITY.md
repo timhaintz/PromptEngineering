@@ -126,3 +126,94 @@ Use the public "Responsible Use Report" issue template with anonymized examples.
 ## Contact
 
 For urgent issues mark the advisory or email subject with [URGENT]. Non‑security feature requests should use standard issue templates.
+
+## Minimatch follow-up (2026-12-11)
+
+Modern consumers now have the scoped override
+`minimatch@>=9.0.0 <11.0.12: 11.0.12`. The wider upper bound also covers
+glob 14.0.3's `^11.0.2` declaration. A targeted npm lockfile update changed
+only the three modern minimatch records and the shared
+`@isaacs/nonrecursive-glob-match` dependency from 1.0.3 to 1.1.0, satisfying
+the new `^1.1.0` requirement. The lower bound remains 9.0.0.
+
+The 11.0.12 floor includes the fixes for `GHSA-cf2h-pxjq-68xw`,
+`GHSA-c859-jr93-m5j4`, `GHSA-hqmv-qgp3-jx75`, `GHSA-3924-r96c-gp9w`,
+`GHSA-2mvf-44v5-7m6v`, and `GHSA-49wm-jrhm-7jr8`. Direct consumer-resolution
+checks confirm 11.0.12 for typescript-estree, test-exclude, and glob's declared
+dependency resolved through jest-config. All six legacy ESLint consumers still
+resolve 3.1.5 with its callable/default-export and `makeRe` APIs. Node 20 in CI
+satisfies the selected packages' engines; local validation used Node 22.22.2
+and npm 10.9.7.
+
+There is a separate runtime limitation: glob 14.0.3's default CommonJS/ESM
+entrypoints bundle matcher/helper code. Updating its declared dependencies does
+not replace that embedded implementation. The new tests explicitly exercise the
+declared minimatch dependency; they do not establish remediation of glob's
+bundled matcher. No repository exploit through the bundle was demonstrated.
+Glob 14.0.3 and the current ESLint configuration are retained in this patch.
+
+Fresh `npm audit --omit=dev` exited 1 with two vulnerability entries: DOMPurify
+(high) and Next.js (moderate). Fresh `npm audit` exited 1 with 17 entries
+(11 moderate, 5 high, 1 critical), including inherited dependency entries.
+Neither audit reports minimatch or the six targeted advisory IDs. Remaining
+advisory-bearing packages are cross-spawn 7.0.6 (critical), DOMPurify 3.4.17
+(high), glob 14.0.3 (moderate), Next.js 16.4.4 (moderate), tar 7.5.21 (high),
+and ws 8.22.0 (high). The full report also flags their Jest, Tailwind, and
+test-exclude dependency chains. These findings require separate assessment;
+the full and production audits are not clean. November's results and narrow
+legacy-minimatch/deepmerge classifications above remain historical and have not
+been extended to these findings. No new findings were dismissed.
+
+`npm ci`, lint, type checking, and Jest with coverage passed (70 tests,
+17 suites, one snapshot). Six bounded cache/escaping regressions failed with
+the previous modern dependencies and pass after the update. Existing glob
+cancellation/discovery, DOMPurify, KaTeX/source-map, Zod, Python security,
+accessibility assertions, and CI fail-closed prerequisites are unchanged.
+The exact Pages build compiled and exported all 1,189 pages, then exited 1
+with Next.js `SecurityFatalError` for the retained Next version's known
+vulnerabilities. This is a remaining build blocker. Linux/CI, Python,
+accessibility, and live-site E2E runs are pending for this local-only candidate.
+
+## Security repair continuation (2026-12-11)
+
+The minimatch-only entry above records the initial intermediate result. The
+continuation retains that repair and the exact scoped 11.0.12 override, while
+replacing glob 14.0.3 with 15.0.3. Published-source comparison identifies the
+embedded minimatch versions as 11.0.2 in glob 14.0.3, 11.0.10 in glob 14.0.9,
+and 11.0.12 in glob 15.0.3. Both normal CommonJS and ESM 15.0.3 bundles now
+match the published 11.0.12 matcher and 1.1.0 helper sources. Verification uses
+these bundled entrypoints, not `glob/raw`. The four Jest/test-exclude consumers
+use retained async/sync APIs. Path-scurry moves from 3.0.0 to compatible 4.1.1,
+removing its unused nested cache. Legacy ESLint consumers still resolve callable
+minimatch 3.1.5 with `makeRe`; their lint configuration remains unchanged.
+
+Next.js moves to same-minor 16.4.6, including 16.4.5's November security fixes,
+with aligned Next environment/SWC packages. The earlier post-export failure was
+Next's agent security reminder for the affected 16.4.4 baseline. Its default
+`agentUpgrade: 'security'` remains enabled. The first upgraded build in a fresh
+directory, with no prior retry receipt or private override, exits 0 and exports
+all 1,189 pages; a reminder-suppressing retry is not used as remediation.
+
+The remaining advisory roots are repaired separately: cross-spawn 7.1.2;
+Mermaid's scoped DOMPurify floor 3.5.1; Tailwind/PostCSS/oxide 4.1.15, which
+removes the vulnerable tar installer and its unused dependencies; and jsdom's
+compatible ws 8.23.2. Tailwind's native/compiler dependencies follow the selected
+4.1.15 release. These changes overlap the reviewed fixes in PRs #61, #63, #64,
+and #65 without merging or closing those PRs or copying unrelated lock changes.
+
+Fresh production and full npm audits on Node 20.20.2/npm 10.9.7 both exit 0
+with zero findings. This result follows dependency repairs and removal of the
+tar installer, without new exceptions or extending the historical classifications.
+The prior audit output and old-fail/new-pass evidence remain recorded separately.
+
+Local Node 20 lint, type checking, and coverage pass with 71 tests and one
+snapshot: all previous 70 tests remain, including the six minimatch regressions,
+plus one absolute-ignore regression under literal-brace roots that failed with
+glob 14.0.3 and passes with 15.0.3. Existing cancellation/discovery, sanitizer,
+KaTeX/source-map, Zod, Python, and accessibility assertions remain intact.
+CI retains all existing jobs, its Node 20 build, and Build's fail-closed
+prerequisites. After building, its Node 24 browser phase serves the candidate
+export locally under `/PromptEngineering` and runs the existing 33 accessibility
+and 13 E2E cases against it. The website browser runner is aligned with the
+separate E2E suite's Playwright 1.64.1 for Ubuntu 26.04; the separate E2E
+manifest, lockfile, test assertions, and live-site workflow are unchanged.
