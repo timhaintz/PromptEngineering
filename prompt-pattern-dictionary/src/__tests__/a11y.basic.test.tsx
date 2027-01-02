@@ -1,4 +1,3 @@
-// @jest-environment jsdom
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import { jest, describe, it, expect, beforeAll } from '@jest/globals';

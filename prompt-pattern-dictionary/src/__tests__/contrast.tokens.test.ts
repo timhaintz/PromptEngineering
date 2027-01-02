@@ -3,22 +3,8 @@
  * This is a lightweight guard (not exhaustive WCAG audit) to catch accidental
  * low-contrast regressions when adjusting tokens.
  */
-import { JSDOM } from 'jsdom';
-import { TextEncoder, TextDecoder } from 'util';
 import fs from 'fs';
 import path from 'path';
-
-// Strongly typed polyfill attachment (avoid 'any')
-const globalWithEncoding = globalThis as typeof globalThis & {
-  TextEncoder?: typeof TextEncoder;
-  TextDecoder?: typeof TextDecoder;
-};
-if (!globalWithEncoding.TextEncoder) {
-  globalWithEncoding.TextEncoder = TextEncoder as unknown as typeof globalWithEncoding.TextEncoder;
-}
-if (!globalWithEncoding.TextDecoder) {
-  globalWithEncoding.TextDecoder = TextDecoder as unknown as typeof globalWithEncoding.TextDecoder;
-}
 
 function luminance(hex: string): number {
   hex = hex.replace('#', '').trim();
@@ -39,25 +25,29 @@ function contrast(hex1: string, hex2: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-function extractComputedTokens(themeAttr?: string) {
-  const htmlAttr = themeAttr ? ` data-theme="${themeAttr}"` : '';
-  const dom = new JSDOM(`<!doctype html><html${htmlAttr}><head></head><body></body></html>`);
-  const { window } = dom;
-  // Inject tokens.css only (imports theme.css which imports tokens)
-  const styleEl = window.document.createElement('style');
-  // NOTE: embedding minimal subset (these tests rely on JSDOM executing CSS variable cascade).
-  const tokensPath = path.join(__dirname, '..', 'styles', 'tokens.css');
-  styleEl.textContent = fs.readFileSync(tokensPath, 'utf8');
-  window.document.head.appendChild(styleEl);
-  const cs = window.getComputedStyle(window.document.documentElement);
-  const read = (name: string) => cs.getPropertyValue(name).trim();
-  return {
-    surface1: read('--surface-1'),
-    surfaceCard: read('--surface-card'),
-    textPrimary: read('--text-primary'),
-    textSecondary: read('--text-secondary'),
-    textMuted: read('--text-muted'),
-  };
+// Use Jest's isolated document so the parser loads in the host, outside the test VM.
+function extractComputedTokens(theme?: string) {
+  const root = document.documentElement;
+  const previous = root.getAttribute('data-theme');
+  const style = document.createElement('style');
+  style.textContent = fs.readFileSync(path.join(__dirname, '..', 'styles', 'tokens.css'), 'utf8');
+  try {
+    if (theme) root.setAttribute('data-theme', theme);
+    else root.removeAttribute('data-theme');
+    document.head.appendChild(style);
+    const cs = getComputedStyle(root);
+    const read = (name: string) => cs.getPropertyValue(name).trim();
+    return {
+      surface1: read('--surface-1'),
+      textPrimary: read('--text-primary'),
+      textSecondary: read('--text-secondary'),
+      textMuted: read('--text-muted'),
+    };
+  } finally {
+    style.remove();
+    if (previous === null) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', previous);
+  }
 }
 
 describe('semantic token contrast (light/dark)', () => {
@@ -67,6 +57,7 @@ describe('semantic token contrast (light/dark)', () => {
 
   test('light mode core text ratios', () => {
     const t = extractComputedTokens();
+    expect(t.surface1).toBe('#ffffff');
     expect(contrast(t.textPrimary, t.surface1)).toBeGreaterThanOrEqual(MIN_PRIMARY);
     expect(contrast(t.textSecondary, t.surface1)).toBeGreaterThanOrEqual(MIN_SECONDARY);
     expect(contrast(t.textMuted, t.surface1)).toBeGreaterThanOrEqual(MIN_MUTED);
@@ -74,6 +65,7 @@ describe('semantic token contrast (light/dark)', () => {
 
   test('dark mode core text ratios', () => {
     const t = extractComputedTokens('dark');
+    expect(t.surface1).toBe('#0e141a');
     expect(contrast(t.textPrimary, t.surface1)).toBeGreaterThanOrEqual(MIN_PRIMARY);
     expect(contrast(t.textSecondary, t.surface1)).toBeGreaterThanOrEqual(MIN_SECONDARY);
     expect(contrast(t.textMuted, t.surface1)).toBeGreaterThanOrEqual(MIN_MUTED);
@@ -81,6 +73,7 @@ describe('semantic token contrast (light/dark)', () => {
 
   test('high-contrast mode core text ratios', () => {
     const t = extractComputedTokens('high-contrast');
+    expect(t.surface1).toBe('#05090f');
     expect(contrast(t.textPrimary, t.surface1)).toBeGreaterThanOrEqual(MIN_PRIMARY);
     expect(contrast(t.textSecondary, t.surface1)).toBeGreaterThanOrEqual(MIN_PRIMARY);
     expect(contrast(t.textMuted, t.surface1)).toBeGreaterThanOrEqual(MIN_SECONDARY);
