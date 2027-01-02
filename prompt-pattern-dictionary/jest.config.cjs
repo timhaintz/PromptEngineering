@@ -6,7 +6,7 @@ const createJestConfig = nextJest({
 
 /** @type {import('jest').Config} */
 const customConfig = {
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/jest.environment.cjs',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['**/tests/**/*.test.[jt]s?(x)', '<rootDir>/src/__tests__/**/*.test.[jt]s?(x)'],
   moduleNameMapper: {

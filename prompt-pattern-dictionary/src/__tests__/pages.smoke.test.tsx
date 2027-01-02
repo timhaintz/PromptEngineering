@@ -1,4 +1,3 @@
-// @jest-environment jsdom
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Smoke tests for pages that were previously untested.

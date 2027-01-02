@@ -217,3 +217,27 @@ export locally under `/PromptEngineering` and runs the existing 33 accessibility
 and 13 E2E cases against it. The website browser runner is aligned with the
 separate E2E suite's Playwright 1.64.1 for Ubuntu 26.04; the separate E2E
 manifest, lockfile, test assertions, and live-site workflow are unchanged.
+
+## Temporary Jest environment (GHSA-wp8c-jm64-5g84)
+
+Jest 30.5.2's stock jsdom environment pulls parse5 7 through both jsdom
+26 and @types/jsdom 21. The [advisory](https://github.com/advisories/GHSA-wp8c-jm64-5g84)
+affects parse5 7.0.0 through 8.1.0. The dictionary uses Jest's
+`@jest/environment-jsdom-abstract` with jsdom 28 and @types/jsdom 28.0.3.
+Both paths resolve to parse5 8.1.1 without overrides. These are development
+dependencies. Keep jsdom imports in the environment so Node loads the
+ESM parser outside Jest's test VM. Use the provided DOM in tests.
+
+On Jest updates, check for a stable backport or the
+[stock Jest 31 environment](https://github.com/jestjs/jest/pull/16746).
+Jest 31 also requires a [Node upgrade](https://jestjs.io/docs/next/upgrading-to-jest31)
+in both CI and the Pages build. Once compatible, restore the matching
+`jest-environment-jsdom`, set `testEnvironment` to `'jsdom'`, and remove
+`jest.environment.cjs` and its three direct dependencies. Keep
+`tests/parse5Security.test.ts` as a regression check.
+
+After a clean `npm ci`, inspect `npm ls parse5 jsdom @types/jsdom` for
+vulnerable copies, including those installed only for types. Run both
+`npm audit` and `npm audit --omit=dev`, the full Jest suite, lint, type
+checking, and the static build with both local browser suites before
+retiring the adapter.
